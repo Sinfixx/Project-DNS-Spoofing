@@ -1,0 +1,35 @@
+services:
+  victime:
+    image: alpine:latest
+    container_name: victime
+    command: sh -c "sleep 1 && echo 'nameserver 10.254.99.53' > /etc/resolv.conf && tail -f /dev/null"
+    networks:
+      lan_tp:
+        ipv4_address: 10.254.99.10
+
+  dns_legitime:
+    image: cytopia/bind:latest
+    container_name: dns_legitime
+    networks:
+      lan_tp:
+        ipv4_address: 10.254.99.53
+
+  attaquant:
+    build: { context: ., dockerfile: Dockerfile.attaquant }
+    container_name: attaquant
+    command: sh -c "iptables -A FORWARD -p udp --dport 53 -j DROP && tail -f /dev/null"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    sysctls:
+      - net.ipv4.ip_forward=1
+    networks:
+      lan_tp:
+        ipv4_address: 10.254.99.66
+
+networks:
+  lan_tp:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.254.99.0/24
